@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --surface3: #262830;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0ef;
+    --muted: #6b6f7a;
+    --muted2: #9298a5;
+    --accent: #00e5a0;
+    --accent-dim: rgba(0,229,160,0.1);
+    --accent-glow: rgba(0,229,160,0.25);
+    --gold: #f5c842;
+    --gold-dim: rgba(245,200,66,0.1);
+    --danger: #ff5a5a;
+    --danger-dim: rgba(255,90,90,0.1);
+    --warn: #f59e42;
+    --warn-dim: rgba(245,158,66,0.1);
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 15px; font-weight: 500; color: #0e0f11;
+  }
+  .header h1 {
+    font-size: 17px; font-weight: 600; letter-spacing: -0.3px;
+  }
+  .header h1 span { color: var(--muted); font-weight: 400; }
+
+  .month-controls {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .month-btn {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); border-radius: var(--radius);
+    padding: 7px 13px; cursor: pointer; font-family: var(--sans);
+    font-size: 13px; transition: background 0.15s, border-color 0.15s;
+  }
+  .month-btn:hover { background: var(--surface3); border-color: rgba(255,255,255,0.2); }
+  .month-label {
+    font-family: var(--mono); font-size: 13px; color: var(--accent);
+    background: var(--accent-dim); border: 1px solid var(--accent-glow);
+    border-radius: var(--radius); padding: 7px 16px; min-width: 130px; text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Goal Banner ── */
+  .goal-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s;
+  }
+  .goal-banner.achieved {
+    border-color: var(--accent-glow);
+    box-shadow: 0 0 0 1px var(--accent-glow);
+  }
+  .goal-banner.achieved::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at top left, rgba(0,229,160,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .goal-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .goal-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono); margin-bottom: 4px;
+  }
+  .goal-amount {
+    font-size: 36px; font-weight: 600; letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .goal-amount.on-track { color: var(--accent); }
+  .goal-amount.behind { color: var(--text); }
+  .goal-amount.exceeded { color: var(--gold); }
+  .goal-badge {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.5px;
+    padding: 5px 12px; border-radius: 20px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 2px;
+  }
+  .badge-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,90,90,0.2); }
+  .badge-warn { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(245,158,66,0.2); }
+  .badge-success { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-glow); }
+  .badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(245,200,66,0.2); }
+
+  /* Progress bar */
+  .progress-track {
+    height: 6px; background: var(--surface3);
+    border-radius: 99px; overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1), background 0.4s;
+    max-width: 100%;
+  }
+  .progress-fill.exceeded { background: var(--gold); }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+
+  /* ── Summary cards ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 720px) {
+    .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono); margin-bottom: 6px;
+  }
+  .card-value {
+    font-size: 22px; font-weight: 600; letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums; color: var(--text);
+  }
+  .card-value.green { color: var(--accent); }
+  .card-value.gold { color: var(--gold); }
+  .card-value.muted { color: var(--muted2); }
+  .card-sub {
+    font-size: 11px; color: var(--muted); margin-top: 3px;
+    font-family: var(--mono);
+  }
+
+  /* ── Add deal form ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; gap: 12px; flex-wrap: wrap;
+  }
+  .section-title {
+    font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono);
+  }
+  .toggle-form-btn {
+    background: var(--accent); color: #0e0f11;
+    border: none; border-radius: var(--radius); padding: 8px 16px;
+    cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.3px; transition: opacity 0.15s, transform 0.1s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .toggle-form-btn:hover { opacity: 0.85; }
+  .toggle-form-btn:active { transform: scale(0.97); }
+
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .form-panel.open { display: block; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1.2fr 1.2fr;
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 800px) {
+    .form-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+  .field input, .field select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); border-radius: var(--radius);
+    padding: 9px 12px; font-family: var(--sans); font-size: 13px;
+    outline: none; transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .field input.error { border-color: var(--danger); }
+  .field select option { background: var(--surface2); }
+  .form-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--accent); color: #0e0f11;
+    border: none; border-radius: var(--radius); padding: 9px 20px;
+    cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost {
+    background: transparent; color: var(--muted2);
+    border: 1px solid var(--border2); border-radius: var(--radius); padding: 9px 16px;
+    cursor: pointer; font-family: var(--sans); font-size: 13px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .err-msg { font-size: 11px; color: var(--danger); margin-top: 4px; display: none; }
+  .err-msg.show { display: block; }
+
+  /* ── Deal table ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    table-layout: fixed;
+  }
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    padding: 11px 16px;
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono); font-weight: 400;
+    text-align: left;
+  }
+  td {
+    padding: 13px 16px;
+    font-size: 13px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr {
+    transition: background 0.1s;
+  }
+  tbody tr:hover { background: var(--surface2); }
+  .col-deal { width: 28%; }
+  .col-amount { width: 17%; }
+  .col-date { width: 17%; }
+  .col-status { width: 20%; }
+  .col-action { width: 10%; text-align: right; }
+
+  .amount-cell {
+    font-family: var(--mono); font-size: 13px;
+    color: var(--accent); font-weight: 500;
+  }
+  .date-cell { font-family: var(--mono); font-size: 12px; color: var(--muted2); }
+  .deal-name { font-weight: 500; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    font-family: var(--mono); letter-spacing: 0.3px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .pill-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .status-closed { background: var(--accent-dim); color: var(--accent); }
+  .status-closed .pill-dot { background: var(--accent); }
+  .status-verbal { background: var(--warn-dim); color: var(--warn); }
+  .status-verbal .pill-dot { background: var(--warn); }
+  .status-pipeline { background: rgba(146,152,165,0.12); color: var(--muted2); }
+  .status-pipeline .pill-dot { background: var(--muted2); }
+  .status-lost { background: var(--danger-dim); color: var(--danger); }
+  .status-lost .pill-dot { background: var(--danger); }
+
+  .delete-btn {
+    background: transparent; border: none; cursor: pointer;
+    color: var(--muted); font-size: 16px; padding: 4px;
+    border-radius: 6px; transition: color 0.15s, background 0.15s;
+    line-height: 1;
+  }
+  .delete-btn:hover { color: var(--danger); background: var(--danger-dim); }
+
+  .empty-state {
+    padding: 52px 24px; text-align: center;
+    color: var(--muted); font-size: 13px;
+  }
+  .empty-state .icon { font-size: 28px; margin-bottom: 10px; opacity: 0.4; }
+  .empty-state p { margin-top: 4px; }
+
+  /* ── Footer ── */
+  .table-footer {
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .footer-stat { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .footer-stat span { color: var(--text); }
+
+  /* ── Notification toast ── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(12px);
+    background: var(--surface3); color: var(--text);
+    border: 1px solid var(--border2); border-radius: 10px;
+    padding: 11px 20px; font-size: 13px;
+    opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none;
+    z-index: 999; white-space: nowrap;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-mark">$</div>
+      <h1>Sales Tracker <span>/ Monthly Pipeline</span></h1>
+    </div>
+    <div class="month-controls">
+      <button class="month-btn" id="prevMonth">&#8592;</button>
+      <div class="month-label" id="monthLabel">—</div>
+      <button class="month-btn" id="nextMonth">&#8594;</button>
+    </div>
+  </div>
+
+  <!-- Goal Banner -->
+  <div class="goal-banner" id="goalBanner">
+    <div class="goal-top">
+      <div>
+        <div class="goal-label">Closed Revenue</div>
+        <div class="goal-amount" id="closedAmount">$0</div>
+        <div id="goalBadge"></div>
+      </div>
+      <div style="text-align: right;">
+        <div class="goal-label">Monthly Goal</div>
+        <div class="goal-amount" style="color: var(--muted2);">$80,000</div>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+    <div class="progress-meta">
+      <span id="progressPct">0% achieved</span>
+      <span id="progressRemaining">$80,000 remaining</span>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-label">Total Closed</div>
+      <div class="card-value green" id="cardClosed">$0</div>
+      <div class="card-sub" id="cardClosedCount">0 deals</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Monthly Goal</div>
+      <div class="card-value muted">$80,000</div>
+      <div class="card-sub">fixed target</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Remaining</div>
+      <div class="card-value" id="cardRemaining">$80,000</div>
+      <div class="card-sub" id="cardRemainingLabel">to reach goal</div>
+    </div>
+    <div class="card">
+      <div class="card-label">% Achieved</div>
+      <div class="card-value" id="cardPct">0%</div>
+      <div class="card-sub" id="cardPipelineVal">$0 in pipeline</div>
+    </div>
+  </div>
+
+  <!-- Add Deal Section -->
+  <div class="section-header">
+    <div class="section-title">Deal Log</div>
+    <button class="toggle-form-btn" id="toggleFormBtn">+ Add Deal</button>
+  </div>
+
+  <div class="form-panel" id="formPanel">
+    <div class="form-grid">
+      <div class="field">
+        <label for="dealName">Deal Name</label>
+        <input type="text" id="dealName" placeholder="Acme Corp – Enterprise" autocomplete="off">
+        <span class="err-msg" id="errName">Deal name is required.</span>
+      </div>
+      <div class="field">
+        <label for="dealAmount">Amount ($)</label>
+        <input type="number" id="dealAmount" placeholder="12500" min="0" step="1">
+        <span class="err-msg" id="errAmount">Enter a valid amount.</span>
+      </div>
+      <div class="field">
+        <label for="dealDate">Close Date</label>
+        <input type="date" id="dealDate">
+        <span class="err-msg" id="errDate">Date is required.</span>
+      </div>
+      <div class="field">
+        <label for="dealStatus">Status</label>
+        <select id="dealStatus">
+          <option value="closed">Closed Won</option>
+          <option value="verbal">Verbal Commit</option>
+          <option value="pipeline">In Pipeline</option>
+          <option value="lost">Closed Lost</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="submitDeal">Add Deal</button>
+      <button class="btn-ghost" id="cancelForm">Cancel</button>
+      <span class="err-msg show" id="errGeneral" style="margin-left: 4px; display: none;"></span>
+    </div>
+  </div>
+
+  <!-- Deal Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-deal">Deal</th>
+          <th class="col-amount">Amount</th>
+          <th class="col-date">Close Date</th>
+          <th class="col-status">Status</th>
+          <th class="col-action"></th>
+        </tr>
+      </thead>
+      <tbody id="dealBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState">
+      <div class="icon">&#9685;</div>
+      <strong>No deals yet</strong>
+      <p>Add your first deal to start tracking toward the $80K goal.</p>
+    </div>
+    <div class="table-footer" id="tableFooter" style="display:none;">
+      <span class="footer-stat">Total deals: <span id="footerCount">0</span></span>
+      <span class="footer-stat">Pipeline value: <span id="footerPipeline">$0</span></span>
+      <span class="footer-stat">Closed: <span id="footerClosed">$0</span></span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const GOAL = 80000;
+  let currentYear, currentMonth;
+
+  function storageKey(y, m) {
+    return 'sales_tracker_' + y + '_' + String(m).padStart(2,'0');
+  }
+
+  function getDeals(y, m) {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey(y,m))) || [];
+    } catch { return []; }
+  }
+
+  function saveDeals(y, m, deals) {
+    localStorage.setItem(storageKey(y,m), JSON.stringify(deals));
+  }
+
+  function fmt(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function fmtPct(n) {
+    return Math.min(Math.round(n * 10) / 10, 9999) + '%';
+  }
+
+  const MONTHS = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+
+  function setMonth(y, m) {
+    currentYear = y; currentMonth = m;
+    document.getElementById('monthLabel').textContent = MONTHS[m] + ' ' + y;
+    render();
+  }
+
+  function prevMonth() {
+    let m = currentMonth - 1, y = currentYear;
+    if (m < 0) { m = 11; y--; }
+    setMonth(y, m);
+  }
+
+  function nextMonth() {
+    let m = currentMonth + 1, y = currentYear;
+    if (m > 11) { m = 0; y++; }
+    setMonth(y, m);
+  }
+
+  function statusMeta(s) {
+    const map = {
+      closed:   { label: 'Closed Won',     cls: 'status-closed' },
+      verbal:   { label: 'Verbal Commit',   cls: 'status-verbal' },
+      pipeline: { label: 'In Pipeline',     cls: 'status-pipeline' },
+      lost:     { label: 'Closed Lost',     cls: 'status-lost' },
+    };
+    return map[s] || map.pipeline;
+  }
+
+  function render() {
+    const deals = getDeals(currentYear, currentMonth);
+    const closed = deals.filter(d => d.status === 'closed').reduce((a,d) => a + d.amount, 0);
+    const pipeline = deals.filter(d => d.status === 'verbal' || d.status === 'pipeline').reduce((a,d) => a + d.amount, 0);
+    const closedCount = deals.filter(d => d.status === 'closed').length;
+    const pct = GOAL > 0 ? (closed / GOAL) * 100 : 0;
+    const remaining = Math.max(GOAL - closed, 0);
+    const exceeded = closed >= GOAL;
+
+    // Banner
+    const banner = document.getElementById('goalBanner');
+    banner.className = 'goal-banner' + (exceeded ? ' achieved' : '');
+
+    const closedAmountEl = document.getElementById('closedAmount');
+    closedAmountEl.textContent = fmt(closed);
+    if (exceeded) closedAmountEl.className = 'goal-amount exceeded';
+    else if (pct >= 50) closedAmountEl.className = 'goal-amount on-track';
+    else closedAmountEl.className = 'goal-amount behind';
+
+    const badge = document.getElementById('goalBadge');
+    if (exceeded) {
+      badge.innerHTML = '<span class="goal-badge badge-gold">&#9733; Goal Exceeded!</span>';
+    } else if (pct >= 75) {
+      badge.innerHTML = '<span class="goal-badge badge-success">On Track</span>';
+    } else if (pct >= 40) {
+      badge.innerHTML = '<span class="goal-badge badge-warn">In Progress</span>';
+    } else {
+      badge.innerHTML = '<span class="goal-badge badge-danger">Behind Target</span>';
+    }
+
+    const fill = document.getElementById('progressFill');
+    fill.style.width = Math.min(pct, 100) + '%';
+    fill.className = 'progress-fill' + (exceeded ? ' exceeded' : '');
+
+    document.getElementById('progressPct').textContent = fmtPct(pct) + ' achieved';
+    document.getElementById('progressRemaining').textContent = exceeded
+      ? fmt(closed - GOAL) + ' over goal'
+      : fmt(remaining) + ' remaining';
+
+    // Cards
+    document.getElementById('cardClosed').textContent = fmt(closed);
+    document.getElementById('cardClosed').className = 'card-value' + (exceeded ? ' gold' : ' green');
+    document.getElementById('cardClosedCount').textContent = closedCount + ' deal' + (closedCount !== 1 ? 's' : '');
+    document.getElementById('cardRemaining').textContent = exceeded ? '+' + fmt(closed - GOAL) : fmt(remaining);
+    document.getElementById('cardRemaining').className = 'card-value' + (exceeded ? ' gold' : '');
+    document.getElementById('cardRemainingLabel').textContent = exceeded ? 'above goal' : 'to reach goal';
+    document.getElementById('cardPct').textContent = fmtPct(pct);
+    document.getElementById('cardPct').className = 'card-value' + (pct >= 100 ? ' gold' : pct >= 50 ? ' green' : '');
+    document.getElementById('cardPipelineVal').textContent = fmt(pipeline) + ' in pipeline';
+
+    // Table
+    const tbody = document.getElementById('dealBody');
+    tbody.innerHTML = '';
+    if (deals.length === 0) {
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('tableFooter').style.display = 'none';
+    } else {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('tableFooter').style.display = 'flex';
+      const sorted = [...deals].sort((a,b) => new Date(b.date) - new Date(a.date));
+      sorted.forEach(deal => {
+        const meta = statusMeta(deal.status);
+        const tr = document.createElement('tr');
+        const displayDate = deal.date
+          ? new Date(deal.date + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })
+          : '—';
+        tr.innerHTML = `
+          <td class="col-deal"><span class="deal-name">${escHtml(deal.name)}</span></td>
+          <td class="col-amount"><span class="amount-cell">${fmt(deal.amount)}</span></td>
+          <td class="col-date"><span class="date-cell">${displayDate}</span></td>
+          <td class="col-status">
+            <span class="status-pill ${meta.cls}">
+              <span class="pill-dot"></span>${meta.label}
+            </span>
+          </td>
+          <td class="col-action">
+            <button class="delete-btn" data-id="${deal.id}" title="Delete deal">&#215;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Footer
+    document.getElementById('footerCount').textContent = deals.length;
+    document.getElementById('footerPipeline').textContent = fmt(pipeline);
+    document.getElementById('footerClosed').textContent = fmt(closed);
+  }
+
+  function escHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function clearErrors() {
+    ['errName','errAmount','errDate','errGeneral'].forEach(id => {
+      document.getElementById(id).classList.remove('show');
+      document.getElementById(id).style.display = 'none';
+    });
+    ['dealName','dealAmount','dealDate'].forEach(id => {
+      document.getElementById(id).classList.remove('error');
+    });
+  }
+
+  function showError(id, inputId) {
+    const el = document.getElementById(id);
+    el.style.display = 'block'; el.classList.add('show');
+    if (inputId) document.getElementById(inputId).classList.add('error');
+  }
+
+  function submitDeal() {
+    clearErrors();
+    const name = document.getElementById('dealName').value.trim();
+    const amountRaw = document.getElementById('dealAmount').value;
+    const date = document.getElementById('dealDate').value;
+    const status = document.getElementById('dealStatus').value;
+    let valid = true;
+
+    if (!name) { showError('errName','dealName'); valid = false; }
+    const amount = parseFloat(amountRaw);
+    if (!amountRaw || isNaN(amount) || amount < 0) { showError('errAmount','dealAmount'); valid = false; }
+    if (!date) { showError('errDate','dealDate'); valid = false; }
+    if (!valid) return;
+
+    const deals = getDeals(currentYear, currentMonth);
+    deals.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, amount: Math.round(amount), date, status });
+    saveDeals(currentYear, currentMonth, deals);
+
+    document.getElementById('dealName').value = '';
+    document.getElementById('dealAmount').value = '';
+    document.getElementById('dealDate').value = '';
+    document.getElementById('dealStatus').value = 'closed';
+
+    render();
+    showToast('Deal added successfully.');
+  }
+
+  function deleteDeal(id) {
+    let deals = getDeals(currentYear, currentMonth);
+    deals = deals.filter(d => d.id !== id);
+    saveDeals(currentYear, currentMonth, deals);
+    render();
+    showToast('Deal removed.');
+  }
+
+  // Event wiring
+  document.getElementById('prevMonth').addEventListener('click', prevMonth);
+  document.getElementById('nextMonth').addEventListener('click', nextMonth);
+
+  document.getElementById('toggleFormBtn').addEventListener('click', () => {
+    const panel = document.getElementById('formPanel');
+    panel.classList.toggle('open');
+    document.getElementById('toggleFormBtn').textContent = panel.classList.contains('open') ? '✕ Close' : '+ Add Deal';
+    if (panel.classList.contains('open')) document.getElementById('dealName').focus();
+    clearErrors();
+  });
+
+  document.getElementById('cancelForm').addEventListener('click', () => {
+    document.getElementById('formPanel').classList.remove('open');
+    document.getElementById('toggleFormBtn').textContent = '+ Add Deal';
+    clearErrors();
+  });
+
+  document.getElementById('submitDeal').addEventListener('click', submitDeal);
+
+  document.getElementById('dealName').addEventListener('keydown', e => { if(e.key === 'Enter') submitDeal(); });
+  document.getElementById('dealAmount').addEventListener('keydown', e => { if(e.key === 'Enter') submitDeal(); });
+
+  document.getElementById('dealBody').addEventListener('click', e => {
+    const btn = e.target.closest('.delete-btn');
+    if (btn) deleteDeal(btn.dataset.id);
+  });
+
+  // Init
+  const now = new Date();
+  setMonth(now.getFullYear(), now.getMonth());
+})();
+</script>
+</body>
+</html>
